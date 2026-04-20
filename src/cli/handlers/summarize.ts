@@ -14,11 +14,13 @@
  */
 
 import type { EventHandler, NormalizedHookInput, HookResult } from '../types.js';
-import { ensureWorkerRunning, workerHttpRequest } from '../../shared/worker-utils.js';
+import { ensureWorkerRunning, getWorkerPort, workerHttpRequest } from '../../shared/worker-utils.js';
 import { logger } from '../../utils/logger.js';
 import { extractLastMessage } from '../../shared/transcript-parser.js';
 import { HOOK_EXIT_CODES, HOOK_TIMEOUTS, getTimeout } from '../../shared/hook-constants.js';
 import { normalizePlatformSource } from '../../shared/platform-source.js';
+import { getProjectContext } from '../../utils/project-name.js';
+import { syncQoderContextToAgentsMd } from '../../services/integrations/QoderCliInstaller.js';
 
 const SUMMARIZE_TIMEOUT_MS = getTimeout(HOOK_TIMEOUTS.DEFAULT);
 const POLL_INTERVAL_MS = 500;
@@ -154,6 +156,16 @@ export const summarizeHandler: EventHandler = {
       logger.info('HOOK', 'Session completed in Stop hook', { contentSessionId: sessionId });
     } catch (err) {
       logger.warn('HOOK', `Stop hook: session-complete failed: ${err instanceof Error ? err.message : err}`);
+    }
+
+    if (input.platform === 'qodercli' && input.cwd) {
+      try {
+        await syncQoderContextToAgentsMd(getWorkerPort(), getProjectContext(input.cwd).primary);
+      } catch (err) {
+        logger.debug('HOOK', 'Qoder AGENTS.md refresh after summarize failed', {
+          error: err instanceof Error ? err.message : String(err)
+        });
+      }
     }
 
     return { continue: true, suppressOutput: true };

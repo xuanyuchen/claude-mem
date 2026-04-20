@@ -195,6 +195,10 @@ export async function runUninstallCommand(): Promise<void> {
       const { uninstallCodexCli } = await import('../../services/integrations/CodexCliInstaller.js');
       return uninstallCodexCli();
     }},
+    { label: 'Qoder CLI', fn: async () => {
+      const { uninstallQoderCli } = await import('../../services/integrations/QoderCliInstaller.js');
+      return uninstallQoderCli();
+    }},
   ];
 
   for (const { label, fn } of ideCleanups) {

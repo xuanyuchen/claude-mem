@@ -213,6 +213,18 @@ async function setupIDEs(selectedIDEs: string[]): Promise<string[]> {
         break;
       }
 
+      case 'qodercli': {
+        const { installQoderCli } = await import('../../services/integrations/QoderCliInstaller.js');
+        const qoderResult = await installQoderCli();
+        if (qoderResult === 0) {
+          log.success('Qoder CLI: context-first integration installed.');
+        } else {
+          log.error('Qoder CLI: integration setup failed.');
+          failedIDEs.push(ideId);
+        }
+        break;
+      }
+
       case 'copilot-cli':
       case 'antigravity':
       case 'goose':

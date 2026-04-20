@@ -5,7 +5,7 @@
  */
 
 import type { EventHandler, NormalizedHookInput, HookResult } from '../types.js';
-import { ensureWorkerRunning, workerHttpRequest } from '../../shared/worker-utils.js';
+import { ensureWorkerRunning, getWorkerPort, workerHttpRequest } from '../../shared/worker-utils.js';
 import { getProjectContext } from '../../utils/project-name.js';
 import { logger } from '../../utils/logger.js';
 import { HOOK_EXIT_CODES } from '../../shared/hook-constants.js';
@@ -13,6 +13,7 @@ import { isProjectExcluded } from '../../utils/project-filter.js';
 import { SettingsDefaultsManager } from '../../shared/SettingsDefaultsManager.js';
 import { USER_SETTINGS_PATH } from '../../shared/paths.js';
 import { normalizePlatformSource } from '../../shared/platform-source.js';
+import { syncQoderContextToAgentsMd } from '../../services/integrations/QoderCliInstaller.js';
 
 async function fetchSemanticContext(
   prompt: string,
@@ -144,14 +145,25 @@ export const sessionInitHandler: EventHandler = {
       logger.debug('HOOK', 'session-init: Skipping SDK agent init for Cursor platform', { sessionDbId, promptNumber });
     }
 
+    let additionalContext = '';
+
+    if (input.platform === 'qodercli') {
+      try {
+        additionalContext = await syncQoderContextToAgentsMd(getWorkerPort(), project) ?? '';
+      } catch (e) {
+        logger.debug('HOOK', 'Qoder standard context sync unavailable', {
+          error: e instanceof Error ? e.message : String(e)
+        });
+      }
+    }
+
     // Semantic context injection: query Chroma for relevant past observations
     // and inject as additionalContext so Claude receives relevant memory each prompt.
     // Controlled by CLAUDE_MEM_SEMANTIC_INJECT setting (default: true).
     const semanticInject =
       String(settings.CLAUDE_MEM_SEMANTIC_INJECT).toLowerCase() === 'true';
-    let additionalContext = '';
 
-    if (semanticInject && prompt && prompt.length >= 20 && prompt !== '[media prompt]') {
+    if (!additionalContext && semanticInject && prompt && prompt.length >= 20 && prompt !== '[media prompt]') {
       const limit = settings.CLAUDE_MEM_SEMANTIC_INJECT_LIMIT || '5';
       try {
         additionalContext = await fetchSemanticContext(prompt, project, limit, sessionDbId);

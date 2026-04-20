@@ -72,6 +72,9 @@ import {
 import {
   handleGeminiCliCommand
 } from './integrations/GeminiCliHooksInstaller.js';
+import {
+  handleQoderCliCommand
+} from './integrations/QoderCliInstaller.js';
 
 // Service layer imports
 import { DatabaseManager } from './worker/DatabaseManager.js';
@@ -1270,13 +1273,20 @@ async function main() {
       break;
     }
 
+    case 'qodercli': {
+      const qoderSubcommand = process.argv[3];
+      const qoderResult = await handleQoderCliCommand(qoderSubcommand, process.argv.slice(4));
+      process.exit(qoderResult);
+      break;
+    }
+
     case 'hook': {
       // Validate CLI args first (before any I/O)
       const platform = process.argv[3];
       const event = process.argv[4];
       if (!platform || !event) {
         console.error('Usage: claude-mem hook <platform> <event>');
-        console.error('Platforms: claude-code, cursor, gemini-cli, raw');
+        console.error('Platforms: claude-code, cursor, gemini-cli, qodercli, raw');
         console.error('Events: context, session-init, observation, summarize, session-complete, user-message');
         process.exit(1);
       }

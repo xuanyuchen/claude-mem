@@ -118,6 +118,13 @@ export function detectInstalledIDEs(): IDEInfo[] {
       hint: 'transcript-based integration',
     },
     {
+      id: 'qodercli',
+      label: 'Qoder CLI',
+      detected: existsSync(join(home, '.qoder')) || isCommandInPath('qoder'),
+      supported: true,
+      hint: 'context-first hooks integration',
+    },
+    {
       id: 'cursor',
       label: 'Cursor',
       detected: existsSync(join(home, '.cursor')),
