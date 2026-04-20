@@ -158,7 +158,24 @@ Or install from the plugin marketplace inside Claude Code:
 /plugin install claude-mem
 ```
 
-Restart your supported CLI after installation. Claude-Mem currently supports Claude Code, Gemini CLI, OpenCode, Codex CLI, Cursor, Windsurf, OpenClaw, and Qoder CLI. Qoder CLI support is currently context-first: claude-mem manages `~/.qoder/settings.json` and `~/.qoder/AGENTS.md` so shared memory can be injected into new Qoder sessions.
+Restart your supported CLI after installation. Claude-Mem currently supports Claude Code, Gemini CLI, OpenCode, Codex CLI, Cursor, Windsurf, OpenClaw, and Qoder CLI. Qoder CLI uses installer-managed lifecycle hooks in `~/.qoder/settings.json` plus a claude-mem-managed context block in `~/.qoder/AGENTS.md`.
+
+Qoder CLI installs these lifecycle hooks:
+
+- `UserPromptSubmit` for session initialization and prompt-time context injection
+- `PostToolUse` for successful tool observations
+- `PostToolUseFailure` for failed tool observations
+- `Stop` for summarization and session completion
+
+Qoder context is shared at the project level. Memory created by Qoder CLI, Gemini CLI, and Codex CLI can be reinjected into later Qoder sessions through `hookSpecificOutput.additionalContext` and the managed `~/.qoder/AGENTS.md` block.
+
+Use the standard integration management commands:
+
+```bash
+npx claude-mem install --ide qodercli
+npx claude-mem uninstall --ide qodercli
+npx claude-mem status --ide qodercli
+```
 
 > **Note:** Claude-Mem is also published on npm, but `npm install -g claude-mem` installs the **SDK/library only** — it does not register the plugin hooks or set up the worker service. Always install via `npx claude-mem install` or the `/plugin` commands above.
 
@@ -195,7 +212,7 @@ The installer handles dependencies, plugin setup, AI provider configuration, wor
 
 - **[Installation Guide](https://docs.claude-mem.ai/installation)** - Quick start & advanced installation
 - **[Gemini CLI Setup](https://docs.claude-mem.ai/gemini-cli/setup)** - Dedicated guide for Google's Gemini CLI integration
-- **Qoder CLI Setup** - Use `npx claude-mem install --ide qodercli` to install the Qoder Notification hook and `~/.qoder/AGENTS.md` memory context injection
+- **Qoder CLI Setup** - Use `npx claude-mem install --ide qodercli` to install Qoder lifecycle hooks in `~/.qoder/settings.json`, manage the claude-mem block in `~/.qoder/AGENTS.md`, and share project memory across Qoder CLI, Gemini CLI, and Codex CLI
 - **[Usage Guide](https://docs.claude-mem.ai/usage/getting-started)** - How Claude-Mem works automatically
 - **[Search Tools](https://docs.claude-mem.ai/usage/search-tools)** - Query your project history with natural language
 - **[Beta Features](https://docs.claude-mem.ai/beta-features)** - Try experimental features like Endless Mode
